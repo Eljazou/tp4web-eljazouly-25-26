@@ -10,6 +10,8 @@ import dev.langchain4j.rag.RetrievalAugmentor;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
 import dev.langchain4j.rag.query.router.LanguageModelQueryRouter;
 import dev.langchain4j.rag.query.router.QueryRouter;
+import dev.langchain4j.rag.query.transformer.CompressingQueryTransformer;
+import dev.langchain4j.rag.query.transformer.QueryTransformer;
 import dev.langchain4j.service.AiServices;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.Dependent;
@@ -98,7 +100,14 @@ public class LlmClient implements Serializable {
                 "Document sur la cuisine marocaine traditionnelle : couscous, tajine, pastilla, "
                         + "harira, thé à la menthe, épices et spécialités régionales");
         QueryRouter queryRouter = new LanguageModelQueryRouter(model, descriptions);
+
+        // Transformation de la question, avant le routage et la recherche des segments pertinents.
+        // Dans une conversation, une question comme "Et à quoi c'est comparé ?" ne contient pas son sujet ;
+        // le LM "compresse" la question et la mémoire de la conversation en une question autonome.
+        QueryTransformer queryTransformer = new CompressingQueryTransformer(model);
+
         RetrievalAugmentor retrievalAugmentor = DefaultRetrievalAugmentor.builder()
+                .queryTransformer(queryTransformer)
                 .queryRouter(queryRouter)
                 .build();
 
