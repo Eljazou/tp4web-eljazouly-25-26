@@ -15,6 +15,9 @@
         <maven.compiler.source>25</maven.compiler.source>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.13.4</junit.version>
+        <!-- Meme version de LangChain4j que dans la partie tests du TP 4 -->
+        <langchain4j.version>1.24.1</langchain4j.version>
+        <langchain4j.beta.version>1.24.1-beta34</langchain4j.beta.version>
     </properties>
 
     <dependencies>
@@ -23,6 +26,31 @@
             <artifactId>jakarta.jakartaee-web-api</artifactId>
             <version>11.0.0</version>
             <scope>provided</scope>
+        </dependency>
+        <!-- Librairie de composants JSF PrimeFaces -->
+        <dependency>
+            <groupId>org.primefaces</groupId>
+            <artifactId>primefaces</artifactId>
+            <version>16.0.1</version>
+        </dependency>
+        <!-- LangChain4j -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j</artifactId>
+            <version>${langchain4j.version}</version>
+        </dependency>
+        <!-- Utilisation de l'API de Gemini avec LangChain4j -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-google-genai</artifactId>
+            <version>${langchain4j.beta.version}</version>
+        </dependency>
+        <!-- Implementation de SLF4J (utilise par LangChain4j) qui envoie les logs dans le
+             logging du JDK, donc dans le fichier server.log de Payara -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-jdk14</artifactId>
+            <version>2.0.17</version>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
