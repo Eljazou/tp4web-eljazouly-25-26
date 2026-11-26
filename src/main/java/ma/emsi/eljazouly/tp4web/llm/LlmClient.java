@@ -7,7 +7,8 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.google.genai.GoogleGenAiChatModel;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
 import dev.langchain4j.rag.RetrievalAugmentor;
-import dev.langchain4j.rag.query.router.DefaultQueryRouter;
+import dev.langchain4j.rag.content.retriever.ContentRetriever;
+import dev.langchain4j.rag.query.router.LanguageModelQueryRouter;
 import dev.langchain4j.rag.query.router.QueryRouter;
 import dev.langchain4j.service.AiServices;
 import jakarta.annotation.PostConstruct;
@@ -15,6 +16,8 @@ import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 
 import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Classe métier qui gère les échanges avec le LLM (Gemini), grâce à LangChain4j.
@@ -79,11 +82,22 @@ public class LlmClient implements Serializable {
                 .build();
 
         // Phase 2 du RAG : récupération des segments pertinents dans les documents PDF.
-        // Pour le moment, tous les documents sont toujours utilisés.
-        QueryRouter queryRouter = new DefaultQueryRouter(
-                magasinsEmbeddings.getContentRetrieverRag(),
-                magasinsEmbeddings.getContentRetrieverLangchain4j(),
-                magasinsEmbeddings.getContentRetrieverCuisine());
+        // Routage : le LM choisit la ou les sources à utiliser pour chaque question, d'après
+        // la description en langage naturel du contenu de chaque source.
+        // Si aucune source ne convient, aucune n'est utilisée (pas de RAG pour cette question).
+        Map<ContentRetriever, String> descriptions = new HashMap<>();
+        descriptions.put(magasinsEmbeddings.getContentRetrieverRag(),
+                "Support de cours sur l'intelligence artificielle : le fine-tuning et le RAG "
+                        + "(Retrieval Augmented Generation) des modèles de langage, les embeddings, "
+                        + "les segments, les magasins d'embeddings, le routage des requêtes");
+        descriptions.put(magasinsEmbeddings.getContentRetrieverLangchain4j(),
+                "Support de cours sur la librairie Java LangChain4j : ChatModel, AiServices, "
+                        + "mémoire des conversations, outils (tools), modération, streaming, "
+                        + "code Java pour utiliser les LLMs");
+        descriptions.put(magasinsEmbeddings.getContentRetrieverCuisine(),
+                "Document sur la cuisine marocaine traditionnelle : couscous, tajine, pastilla, "
+                        + "harira, thé à la menthe, épices et spécialités régionales");
+        QueryRouter queryRouter = new LanguageModelQueryRouter(model, descriptions);
         RetrievalAugmentor retrievalAugmentor = DefaultRetrievalAugmentor.builder()
                 .queryRouter(queryRouter)
                 .build();
