@@ -8,11 +8,14 @@ import dev.langchain4j.model.google.genai.GoogleGenAiChatModel;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
 import dev.langchain4j.rag.RetrievalAugmentor;
 import dev.langchain4j.rag.content.retriever.ContentRetriever;
+import dev.langchain4j.rag.content.retriever.WebSearchContentRetriever;
 import dev.langchain4j.rag.query.router.LanguageModelQueryRouter;
 import dev.langchain4j.rag.query.router.QueryRouter;
 import dev.langchain4j.rag.query.transformer.CompressingQueryTransformer;
 import dev.langchain4j.rag.query.transformer.QueryTransformer;
 import dev.langchain4j.service.AiServices;
+import dev.langchain4j.web.search.WebSearchEngine;
+import dev.langchain4j.web.search.tavily.TavilyWebSearchEngine;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
@@ -99,6 +102,21 @@ public class LlmClient implements Serializable {
         descriptions.put(magasinsEmbeddings.getContentRetrieverCuisine(),
                 "Document sur la cuisine marocaine traditionnelle : couscous, tajine, pastilla, "
                         + "harira, thé à la menthe, épices et spécialités régionales");
+
+        // Source supplémentaire : recherche sur le Web avec le moteur de recherche Tavily.
+        // Si la clé de Tavily n'est pas définie, l'application fonctionne sans recherche sur le Web.
+        String tavilyKey = System.getenv("TAVILY_KEY");
+        if (tavilyKey != null && !tavilyKey.isBlank()) {
+            WebSearchEngine webSearchEngine = TavilyWebSearchEngine.builder()
+                    .apiKey(tavilyKey)
+                    .build();
+            ContentRetriever contentRetrieverWeb = WebSearchContentRetriever.builder()
+                    .webSearchEngine(webSearchEngine)
+                    .build();
+            descriptions.put(contentRetrieverWeb,
+                    "Recherche sur le Web : actualités, événements récents et informations générales "
+                            + "qui ne se trouvent dans aucun des documents ci-dessus");
+        }
         QueryRouter queryRouter = new LanguageModelQueryRouter(model, descriptions);
 
         // Transformation de la question, avant le routage et la recherche des segments pertinents.

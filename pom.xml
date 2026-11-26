@@ -57,6 +57,12 @@
             <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
             <version>${langchain4j.beta.version}</version>
         </dependency>
+        <!-- Moteur de recherche sur le Web Tavily -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-web-search-engine-tavily</artifactId>
+            <version>${langchain4j.beta.version}</version>
+        </dependency>
         <!-- Implementation de SLF4J (utilise par LangChain4j) qui envoie les logs dans le
              logging du JDK, donc dans le fichier server.log de Payara -->
         <dependency>
