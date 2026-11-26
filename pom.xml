@@ -45,6 +45,18 @@
             <artifactId>langchain4j-google-genai</artifactId>
             <version>${langchain4j.beta.version}</version>
         </dependency>
+        <!-- Parseur de documents (PDF) base sur Apache Tika -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-document-parser-apache-tika</artifactId>
+            <version>${langchain4j.beta.version}</version>
+        </dependency>
+        <!-- Modele d'embeddings AllMiniLmL6V2, execute localement -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-embeddings-all-minilm-l6-v2</artifactId>
+            <version>${langchain4j.beta.version}</version>
+        </dependency>
         <!-- Implementation de SLF4J (utilise par LangChain4j) qui envoie les logs dans le
              logging du JDK, donc dans le fichier server.log de Payara -->
         <dependency>

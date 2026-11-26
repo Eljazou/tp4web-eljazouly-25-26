@@ -5,14 +5,21 @@ import dev.langchain4j.memory.ChatMemory;
 import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.google.genai.GoogleGenAiChatModel;
+import dev.langchain4j.rag.DefaultRetrievalAugmentor;
+import dev.langchain4j.rag.RetrievalAugmentor;
+import dev.langchain4j.rag.query.router.DefaultQueryRouter;
+import dev.langchain4j.rag.query.router.QueryRouter;
 import dev.langchain4j.service.AiServices;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Inject;
 
 import java.io.Serializable;
 
 /**
  * Classe métier qui gère les échanges avec le LLM (Gemini), grâce à LangChain4j.
  * Le JSON n'apparaît plus nulle part : LangChain4j s'en occupe.
+ * TP 4 : l'assistant fait du RAG avec les documents PDF enregistrés par {@link MagasinsEmbeddings}.
  *
  * De portée dependent : elle a la même durée de vie que le backing bean (portée view) dans lequel
  * elle est injectée. Une nouvelle conversation (nouvelle vue) a donc une nouvelle instance,
@@ -22,8 +29,8 @@ import java.io.Serializable;
 public class LlmClient implements Serializable {
 
     /**
-     * Nom du modèle Gemini. L'énoncé indique gemini-1.5-flash, qui n'est plus disponible ;
-     * on prend le même modèle qu'au TP 1.
+     * Nom du modèle Gemini. gemini-3.5-flash-lite au lieu de gemini-3.5-flash : quota gratuit journalier
+     * de gemini-3.5-flash dépassé (erreur 429 RESOURCE_EXHAUSTED) pendant les tests du TP 4.
      */
     private static final String NOM_MODELE = "gemini-3.5-flash-lite";
 
@@ -43,7 +50,18 @@ public class LlmClient implements Serializable {
     // Remarque : l'assistant et la mémoire ne sont pas Serializable. Problème seulement si le
     // serveur doit faire une passivation du backing bean (même remarque qu'au TP 1 pour le client REST).
 
-    public LlmClient() {
+    /**
+     * Les magasins d'embeddings des documents PDF, créés une seule fois pour toute l'application.
+     */
+    @Inject
+    private MagasinsEmbeddings magasinsEmbeddings;
+
+    /**
+     * Création du modèle et de l'assistant, après l'injection de magasinsEmbeddings
+     * (il n'est pas encore injecté quand le constructeur s'exécute).
+     */
+    @PostConstruct
+    void init() {
         // Récupère la clé secrète pour travailler avec l'API du LLM, mise dans une variable d'environnement
         // du système d'exploitation (comme au TP 1).
         String key = System.getenv("GEMINI_KEY");
@@ -56,6 +74,18 @@ public class LlmClient implements Serializable {
                 .apiKey(key)
                 .modelName(NOM_MODELE)
                 .temperature(0.7)
+                // Logging des requêtes et des réponses (dans le fichier server.log de Payara).
+                .logRequestsAndResponses(true)
+                .build();
+
+        // Phase 2 du RAG : récupération des segments pertinents dans les documents PDF.
+        // Pour le moment, tous les documents sont toujours utilisés.
+        QueryRouter queryRouter = new DefaultQueryRouter(
+                magasinsEmbeddings.getContentRetrieverRag(),
+                magasinsEmbeddings.getContentRetrieverLangchain4j(),
+                magasinsEmbeddings.getContentRetrieverCuisine());
+        RetrievalAugmentor retrievalAugmentor = DefaultRetrievalAugmentor.builder()
+                .queryRouter(queryRouter)
                 .build();
 
         // Mémoire de 10 messages, puis l'assistant créé par AiServices
@@ -64,6 +94,7 @@ public class LlmClient implements Serializable {
         this.assistant = AiServices.builder(Assistant.class)
                 .chatModel(model)
                 .chatMemory(chatMemory)
+                .retrievalAugmentor(retrievalAugmentor)
                 .build();
     }
 
